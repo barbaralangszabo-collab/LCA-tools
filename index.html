@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FROM PRINCIPLES TO PRACTICE — LCA Tools for Bridges</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --primary:#2b5d7a;
+  --primary2:#2a7f86;
+  --accent:#7aa6c7;
+  --accent2:#b7c8d6;
+  --orange:#f97316;
+  --orange2:#fb923c;
+  --bg:#f4f7fa;
+  --surface:#ffffff;
+  --ink:#1f3f57;
+  --muted:#5f7f95;
+  --line:rgba(31,63,87,.18);
+
+  --phrase:#a855f7;
+  --phraseSoft:rgba(168,85,247,.14);
+}
+
+body{
+  font-family:'Archivo',sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  font-size:1.12rem;
+  line-height:1.75;
+}
+
+.hero{
+  height:220px;
+  position:relative;
+  overflow:hidden;
+  border-bottom:9px solid var(--orange);
+}
+.hero img{ width:100%; height:100%; object-fit:cover; }
+.hero-overlay{
+  position:absolute; inset:0;
+  background:linear-gradient(to bottom,
+    rgba(43,93,122,.58),
+    rgba(42,127,134,.36),
+    rgba(244,247,250,.08)
+  );
+  display:flex; align-items:flex-end;
+  padding:16px;
+}
+.hero-title{
+  color:#fff;
+  font-weight:900;
+  text-transform:uppercase;
+  letter-spacing:-0.02em;
+  text-shadow:0 10px 26px rgba(31,63,87,.35);
+}
+.hero-sub{
+  color:rgba(255,255,255,.92);
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  font-size:.95rem;
+}
+
+.shell{ max-width:1200px; margin:0 auto; padding:18px; }
+
+.card{
+  background:var(--surface);
+  border-radius:18px;
+  padding:20px;
+  box-shadow:0 14px 34px rgba(31,63,87,.10);
+  border:2px solid rgba(122,166,199,.16);
+}
+
+.nav{ display:flex; flex-wrap:wrap; gap:10px; margin:14px 0; }
+.nav-btn{
+  padding:9px 12px;
+  border-radius:12px;
+  font-weight:900;
+  border:2px solid var(--line);
+  background:#fff;
+  color:var(--ink);
+}
+.nav-btn.active{
+  background:linear-gradient(135deg, var(--primary), var(--primary2));
+  color:#fff;
+  border-color:transparent;
+  box-shadow:0 10px 22px rgba(43,93,122,.14);
+}
+.hidden{ display:none; }
+
+.kwd{
+  display:inline-block;
+  padding:1px 8px;
+  border-radius:999px;
+  font-weight:900;
+  letter-spacing:.01em;
+  background:linear-gradient(135deg, rgba(249,115,22,.22), rgba(251,146,60,.18), rgba(42,127,134,.14));
+  border:2px solid rgba(249,115,22,.55);
+  box-shadow:0 10px 22px rgba(249,115,22,.12);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: rgba(249,115,22,.70);
+  text-underline-offset: 3px;
+}
+.phr{
+  display:inline-block;
+  padding:1px 8px;
+  border-radius:999px;
+  font-weight:900;
+  background:linear-gradient(135deg, var(--phraseSoft), rgba(249,115,22,.10));
+  border:2px solid rgba(168,85,247,.40);
+  box-shadow:0 10px 22px rgba(168,85,247,.10);
+}
+
+details{
+  border:2px solid rgba(122,166,199,.22);
+  background:rgba(122,166,199,.08);
+  border-radius:16px;
+  padding:12px 14px;
+  margin:10px 0;
+}
+summary{ cursor:pointer; font-weight:900; color:var(--ink); }
+.small-note{ color:var(--muted); font-weight:800; font-size:.95rem; }
+
+.opt{
+  width:100%;
+  padding:12px;
+  border:2px solid var(--line);
+  border-radius:14px;
+  font-weight:900;
+  background:#fff;
+  text-align:left;
+  transition:.12s ease;
+}
+.opt:hover{ transform:translateY(-1px); }
+.opt.selected{
+  border-color:rgba(249,115,22,.78);
+  background:rgba(249,115,22,.08);
+}
+
+.reveal{
+  display:none;
+  margin-top:10px;
+  padding:12px;
+  border-radius:14px;
+  font-weight:900;
+  border:2px solid transparent;
+}
+.good{ background:#dcfce7; border-color:#86efac; color:#166534; }
+.bad{ background:#ffe4f1; border-color:#fbcfe8; color:#9d174d; }
+
+.problem-box{
+  border:2px solid rgba(249,115,22,.38);
+  background:rgba(249,115,22,.08);
+  border-radius:16px;
+  padding:12px 14px;
+}
+.solution-box{
+  border:2px solid rgba(42,127,134,.35);
+  background:rgba(42,127,134,.08);
+  border-radius:16px;
+  padding:12px 14px;
+}
+
+.mono{ font-family:'IBM Plex Mono', monospace; color:rgba(31,63,87,.95); }
+.example{
+  margin-top:8px;
+  padding:10px 12px;
+  border-left:7px solid rgba(249,115,22,.60);
+  background:rgba(249,115,22,.07);
+  border-radius:12px;
+  font-family:'IBM Plex Mono', monospace;
+  font-size:1.02rem;
+}
+
+.scroll{
+  max-height:520px;
+  overflow:auto;
+  border:2px solid rgba(31,63,87,.10);
+  border-radius:16px;
+  padding:14px;
+  background:rgba(183,200,214,.12);
+}
+
+.flashwrap{
+  border:2px solid rgba(122,166,199,.22);
+  border-radius:18px;
+  overflow:hidden;
+}
+.flashcard{ perspective:1000px; width:100%; height:280px; cursor:pointer; }
+.flash-inner{
+  position:relative; width:100%; height:100%;
+  transition:transform .45s;
+  transform-style:preserve-3d;
+}
+.flipped .flash-inner{ transform:rotateY(180deg); }
+.face{
+  position:absolute; inset:0;
+  backface-visibility:hidden;
+  display:flex; align-items:center; justify-content:center;
+  padding:18px;
+}
+.front{
+  background:linear-gradient(135deg, rgba(43,93,122,.14), rgba(249,115,22,.10));
+  color:var(--ink);
+  font-weight:900;
+  font-size:2.0rem;
+  text-transform:uppercase;
+}
+.back{
+  transform:rotateY(180deg);
+  background:linear-gradient(135deg, rgba(122,166,199,.18), rgba(249,115,22,.10));
+  color:var(--ink);
+  text-align:left;
+  font-weight:900;
+}
+.back .def{ font-size:1.18rem; }
+.back .ex{ margin-top:10px; font-weight:800; font-size:1.12rem; color:rgba(31,63,87,.92); }
+
+.ctrl{ display:flex; justify-content:space-between; gap:10px; margin-top:10px; flex-wrap:wrap; }
+.small-btn{
+  padding:8px 12px;
+  border-radius:12px;
+  font-weight:900;
+  border:2px solid var(--line);
+  background:#fff;
+}
+.small-btn:hover{ border-color:rgba(249,115,22,.55); }
+
+hr.sep{
+  border:none;
+  height:1px;
+  background:rgba(31,63,87,.12);
+  margin:16px 0;
+}
+
+.pager{
+  border:2px solid rgba(31,63,87,.12);
+  background:rgba(122,166,199,.06);
+  border-radius:18px;
+  padding:16px;
+}
+.pagerTop{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.progPill{
+  display:inline-block;
+  padding:6px 10px;
+  border-radius:999px;
+  font-weight:900;
+  border:2px solid rgba(249,115,22,.45);
+  background:rgba(249,115,22,.08);
+}
+</style>
+</head>
+
+<body>
+
+<header class="hero">
+  <img src="./11.png" alt="Steel bridge structure corridor">
+  <div class="hero-overlay">
+    <div class="shell w-full">
+      <div class="hero-title text-2xl md:text-3xl">
+        FROM PRINCIPLES TO PRACTICE: LCA TOOLS FOR SUPPORTING BRIDGE AND TRANSPORT INFRASTRUCTURE
+      </div>
+      <div class="hero-sub mt-2">Engineer English learning app</div>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showPane('article',this)">Article</button>
+    <button class="nav-btn" onclick="showPane('summary',this)">Summaries</button>
+    <button class="nav-btn" onclick="showPane('vocab',this)">Flashcards</button>
+    <button class="nav-btn" onclick="showPane('practice',this)">Keyword in context</button>
+    <button class="nav-btn" onclick="showPane('decisions',this)">Engineer decisions</button>
+    <button class="nav-btn" onclick="showPane('test',this)">Final test</button>
+  </nav>
+
+  <main class="card">
+
+    <!-- ARTICLE -->
+    <section id="article">
+      <h2 class="text-3xl font-black mb-2">Article (Pages 29–36 — full content in B1 engineering English)</h2>
+      <p class="small-note">
+        The text is based on e-BrIM Oct 2025 pages 29–36. Key terms are highlighted as <span class="kwd">keywords</span> and <span class="phr">useful phrases</span>.
+      </p>
+
+      <hr class="sep">
+
+      <div class="mono" style="font-weight:900; font-size:1.04rem;">
+        “The global bridge industry stands hopeful and committed—driving successful project delivery that is compliant with standards and accountable for carbon efficiency.”
+      </div>
+      <div class="small-note">— Hellen Christodoulou</div>
+
+      <div class="scroll mt-4">
+        <h3 class="text-2xl font-black">1) Introduction: why infrastructure has impacts</h3>
+        <p class="mt-2">
+          Roads, tunnels, and bridges create environmental impacts across the whole life of a project.
+          When <span class="kwd">raw materials</span> are obtained, <span class="kwd">mining</span> and <span class="kwd">ore refining</span> can disrupt land and waterways.
+          These activities can cause <span class="kwd">pollution</span> in soil, water, and air.
+        </p>
+        <p class="mt-2">
+          Material production is also important. Large volumes of <span class="kwd">cement</span>, <span class="kwd">concrete</span>, <span class="kwd">steel</span>,
+          <span class="kwd">asphalt</span>, and <span class="kwd">bitumen</span> are used in transport projects, and they require significant energy.
+          <span class="kwd">transport</span> to and from the site adds local air pollution and <span class="kwd">GHG emissions</span>.
+          Construction work can damage <span class="kwd">habitats</span> and reduce <span class="kwd">biodiversity</span>.
+        </p>
+        <p class="mt-2">
+          In operation, impacts continue.
+          Rain <span class="kwd">runoff</span> can carry <span class="kwd">tire particles</span>, <span class="kwd">fuel residues</span>, <span class="kwd">lubricants</span>,
+          and chemicals into ecosystems. Over time, <span class="kwd">maintenance</span> and <span class="kwd">resurfacing</span> produce waste and increase the project
+          <span class="kwd">footprint</span>.
+        </p>
+
+        <hr class="sep">
+
+        <h3 class="text-2xl font-black">2) From principles to practice: why tools matter</h3>
+        <p class="mt-2">
+          <span class="kwd">Life Cycle Assessment (LCA)</span> has moved from research to project requirement.
+          The goal is not only to measure carbon, but to make results consistent and usable for decisions.
+          Many agencies now connect <span class="kwd">standards</span>, <span class="kwd">tools</span>, and <span class="kwd">procurement</span>.
+        </p>
+        <p class="mt-2">
+          A key message is that <span class="kwd">comparability</span> is essential.
+          If two options are calculated with different boundaries or different data quality, the comparison is not reliable.
+        </p>
+
+        <hr class="sep">
+
+        <h3 class="text-2xl font-black">3) How agencies apply LCA in procurement</h3>
+        <p class="mt-2">
+          In leading practice, LCA results influence procurement, not only reports.
+          Agencies may set <span class="kwd">targets</span>, require reporting at defined stages, and link carbon to money using
+          <span class="kwd">shadow pricing</span> or bid adjustments.
+          The purpose is to drive better carbon outcomes while still controlling cost.
+        </p>
+
+        <div class="problem-box mt-3">
+          <div class="font-black">Practical rule (tender logic)</div>
+          <div class="mt-1">
+            A procurement method must be <span class="kwd">auditable</span> and <span class="kwd">repeatable</span>, so suppliers can be compared fairly.
+          </div>
+        </div>
+
+        <hr class="sep">
+
+        <h3 class="text-2xl font-black">4) Data and product information (EPDs)</h3>
+        <p class="mt-2">
+          Reliable data supports reliable decisions. <span class="kwd">Environmental Product Declarations (EPDs)</span> provide verified product information.
+          However, availability differs by country and product type, so tools often use default values when EPDs are missing.
+        </p>
+
+        <hr class="sep">
+
+        <h3 class="text-2xl font-black">5) What this means for bridges (whole-life thinking)</h3>
+        <p class="mt-2">
+          Bridges are long-life assets, so <span class="kwd">whole-life</span> thinking is critical.
+          <span class="kwd">Durability</span> decisions can reduce interventions and emissions over time.
+        </p>
+
+        <hr class="sep">
+
+        <h3 class="text-2xl font-black">6) Key takeaway</h3>
+        <p class="mt-2">
+          To make carbon reduction real, industry needs practical tools supported by standards, good data, and procurement rules.
+          This turns “principles” into decisions for real bridge and transport projects.
+        </p>
+      </div>
+
+      <div class="mt-4">
+        <div class="font-black mb-2">Useful phrases (problem → solution)</div>
+        <ul class="grid md:grid-cols-2 gap-2">
+          <li class="problem-box"><span class="phr">The main environmental impact comes from…</span></li>
+          <li class="problem-box"><span class="phr">This increases emissions because…</span></li>
+          <li class="solution-box"><span class="phr">To measure this, we use…</span></li>
+          <li class="solution-box"><span class="phr">This tool helps us compare…</span></li>
+          <li class="solution-box"><span class="phr">In procurement, the results can be used to…</span></li>
+          <li class="solution-box"><span class="phr">Over the life cycle, this leads to…</span></li>
+        </ul>
+      </div>
+
+      <p class="small-note mt-4">Source: e-BrIM Oct 2025, pp.29–36.</p>
+    </section>
+
+    <!-- SUMMARIES -->
+    <section id="summary" class="hidden">
+      <h2 class="text-3xl font-black mb-2">Summaries in accordion</h2>
+      <p class="small-note">Keywords are highlighted here too.</p>
+
+      <details open>
+        <summary>Engineer Summary</summary>
+        <ul class="list-disc pl-6 mt-2">
+          <li>Impacts start with <span class="kwd">raw materials</span> and <span class="kwd">mining</span> and continue through the life cycle.</li>
+          <li>High-volume products like <span class="kwd">cement</span>, <span class="kwd">steel</span>, and <span class="kwd">asphalt</span> require high energy.</li>
+          <li><span class="kwd">Transport</span> adds local pollution and <span class="kwd">GHG emissions</span>.</li>
+          <li><span class="kwd">Runoff</span> carries pollutants; <span class="kwd">maintenance</span> increases waste and <span class="kwd">footprint</span>.</li>
+          <li><span class="kwd">LCA</span> is supported by <span class="kwd">standards</span>, tools, data, and <span class="kwd">procurement</span>.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Extended Summary</summary>
+        <p class="mt-2">
+          The article describes whole-life impacts: extraction, production, transport, construction, operation, and maintenance.
+          Early impacts come from <span class="kwd">ore refining</span> and <span class="kwd">pollution</span>.
+          Production of <span class="kwd">concrete</span>, <span class="kwd">steel</span>, <span class="kwd">asphalt</span>, and <span class="kwd">bitumen</span> is energy intensive.
+          In operation, <span class="kwd">tire particles</span>, <span class="kwd">fuel residues</span>, and <span class="kwd">lubricants</span> can enter ecosystems via <span class="kwd">runoff</span>.
+          The article argues that practical implementation needs consistent <span class="kwd">tools</span>, clear <span class="kwd">standards</span>, verified data such as <span class="kwd">EPDs</span>,
+          and procurement methods that make results comparable.
+        </p>
+      </details>
+    </section>
+
+    <!-- FLASHCARDS -->
+    <section id="vocab" class="hidden">
+      <h2 class="text-3xl font-black mb-2">Flashcards (20 keywords)</h2>
+      <p class="small-note">Click to flip. Each card includes a contextual example.</p>
+
+      <div class="flashwrap mt-3">
+        <div id="fc" class="flashcard" onclick="flipFlash()">
+          <div class="flash-inner">
+            <div class="face front"><div id="fcTerm">Raw materials</div></div>
+            <div class="face back">
+              <div>
+                <div class="def" id="fcDef">Natural inputs used to make construction products.</div>
+                <div class="ex" id="fcEx">Example: “Raw materials are extracted before cement is produced.”</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <button class="small-btn" onclick="prevFlash()">← Prev</button>
+        <button class="small-btn" onclick="resetFlash()">Reset</button>
+        <button class="small-btn" onclick="nextFlash()">Next →</button>
+      </div>
+      <div class="small-note mt-2" id="fcProg">Term 1 / 20</div>
+    </section>
+
+    <!-- PRACTICE (PAGED) -->
+    <section id="practice" class="hidden">
+      <h2 class="text-3xl font-black mb-2">Keyword in context (20 — one at a time)</h2>
+      <p class="small-note">Use Prev/Next. Check and Reveal are always available. You can change your choice.</p>
+
+      <div class="pager mt-3">
+        <div class="pagerTop">
+          <div class="progPill" id="pProg">Task 1 / 20</div>
+          <div class="small-note">Choose the best keyword.</div>
+        </div>
+
+        <div class="mt-3">
+          <div class="font-black" id="pInstr">Instruction…</div>
+          <div class="example" id="pSent">Sentence…</div>
+
+          <div class="mt-3 space-y-2" id="pOpts"></div>
+
+          <div class="ctrl mt-4">
+            <button class="small-btn" onclick="prevPractice()">← Prev</button>
+            <button class="small-btn" onclick="checkPracticeOne()">Check</button>
+            <button class="small-btn" onclick="revealPracticeOne()">Reveal</button>
+            <button class="small-btn" onclick="nextPractice()">Next →</button>
+          </div>
+
+          <div id="pFB" class="reveal"></div>
+
+          <hr class="sep">
+          <div class="ctrl">
+            <button class="small-btn" onclick="checkAllPractice()">Check all (score)</button>
+            <button class="small-btn" onclick="resetPractice()">Reset practice</button>
+          </div>
+          <div id="pScore" class="reveal"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DECISIONS (PAGED) -->
+    <section id="decisions" class="hidden">
+      <h2 class="text-3xl font-black mb-2">Engineer decisions (4 — one at a time)</h2>
+
+      <details open>
+        <summary>Instruction</summary>
+        <p class="mt-2">
+          Read the <span class="kwd">problem</span>, choose the best option, then <b>Check</b>.
+          You can go back/forward anytime. Use <b>Reveal</b> to see the best answer.
+        </p>
+      </details>
+
+      <div class="pager mt-3">
+        <div class="pagerTop">
+          <div class="progPill" id="dProg">Decision 1 / 4</div>
+          <div class="small-note">Choose the best engineering action.</div>
+        </div>
+
+        <div class="mt-3">
+          <div class="problem-box">
+            <div class="font-black">Problem</div>
+            <div id="dProblem" class="mt-1">…</div>
+          </div>
+
+          <div class="mt-4 space-y-2" id="dOpts"></div>
+
+          <div class="ctrl mt-4">
+            <button class="small-btn" onclick="prevDecision()">← Prev</button>
+            <button class="small-btn" onclick="checkDecisionOne()">Check</button>
+            <button class="small-btn" onclick="revealDecisionOne()">Reveal</button>
+            <button class="small-btn" onclick="nextDecision()">Next →</button>
+          </div>
+
+          <div id="dFB" class="reveal"></div>
+
+          <hr class="sep">
+          <div class="ctrl">
+            <button class="small-btn" onclick="checkAllDecisions()">Check all (score)</button>
+            <button class="small-btn" onclick="resetDecisions()">Reset decisions</button>
+          </div>
+          <div id="dScore" class="reveal"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL TEST (PAGED) -->
+    <section id="test" class="hidden">
+      <h2 class="text-3xl font-black mb-2">Final test (20 — one at a time)</h2>
+      <p class="small-note">
+        Questions appear one by one. Use Prev/Next. Check verifies your answer. Reveal shows the correct solution.
+      </p>
+
+      <div class="pager mt-3">
+        <div class="pagerTop">
+          <div class="progPill" id="testProg">Question 1 / 20</div>
+          <div class="small-note" id="testHint">Select an option (you can change it anytime).</div>
+        </div>
+
+        <div class="mt-3">
+          <div class="font-black text-xl" id="testQ">Question text…</div>
+          <div class="mt-3 space-y-2" id="testOpts"></div>
+
+          <div class="ctrl mt-4">
+            <button class="small-btn" onclick="prevTest()">← Prev</button>
+            <button class="small-btn" onclick="checkTest()">Check</button>
+            <button class="small-btn" onclick="revealTest()">Reveal</button>
+            <button class="small-btn" onclick="nextTest()">Next →</button>
+          </div>
+
+          <div id="testFB" class="reveal"></div>
+
+          <hr class="sep">
+
+          <div class="ctrl">
+            <button class="small-btn" onclick="checkAll()">Check all (score)</button>
+            <button class="small-btn" onclick="resetTest()">Reset test</button>
+          </div>
+
+          <div id="scoreBox" class="reveal"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* ---------- NAV ---------- */
+function showPane(id,btn){
+  document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+  document.getElementById(id).classList.remove("hidden");
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+}
+function escapeHtml(str){
+  return String(str)
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#039;");
+}
+
+/* ---------- FLASHCARDS ---------- */
+const flash = [
+  {t:"Raw materials", d:"Natural inputs used to make construction products.", ex:"Example: “Raw materials are extracted before cement is produced.”"},
+  {t:"Mining", d:"Removing rock/ore from the ground for materials.", ex:"Example: “Mining can disrupt land and waterways.”"},
+  {t:"Ore refining", d:"Processing ore to obtain usable metals.", ex:"Example: “Ore refining can generate pollution.”"},
+  {t:"Pollution", d:"Harmful substances in soil, water, or air.", ex:"Example: “Pollution can affect nearby ecosystems.”"},
+  {t:"Cement", d:"Binder used in concrete; energy intensive to make.", ex:"Example: “Cement production requires significant energy.”"},
+  {t:"Concrete", d:"Composite material used in many bridges and roads.", ex:"Example: “Concrete is produced in large volumes.”"},
+  {t:"Steel", d:"Metal used for reinforcement and structural members.", ex:"Example: “Steel manufacturing can create high emissions.”"},
+  {t:"Asphalt", d:"Road surfacing material; impacts depend on production and transport.", ex:"Example: “Asphalt requires energy during production.”"},
+  {t:"Bitumen", d:"Binder in asphalt mixtures.", ex:"Example: “Bitumen is used in road surface layers.”"},
+  {t:"Transport", d:"Moving materials to/from site (adds emissions).", ex:"Example: “Transport adds local air pollution.”"},
+  {t:"GHG emissions", d:"Greenhouse gas emissions that contribute to climate change.", ex:"Example: “GHG emissions rise with heavy logistics.”"},
+  {t:"Habitats", d:"Natural living areas for plants and animals.", ex:"Example: “Habitats can be damaged during construction.”"},
+  {t:"Biodiversity", d:"Variety of life in an ecosystem.", ex:"Example: “Construction may reduce biodiversity.”"},
+  {t:"Runoff", d:"Water flowing over surfaces carrying pollutants.", ex:"Example: “Runoff can carry pollutants into rivers.”"},
+  {t:"Tire particles", d:"Small particles from tire wear.", ex:"Example: “Tire particles can enter ecosystems through runoff.”"},
+  {t:"Fuel residues", d:"Remaining fuel contaminants washed from surfaces.", ex:"Example: “Fuel residues can be carried into water bodies.”"},
+  {t:"Lubricants", d:"Oils/greases that can contaminate runoff.", ex:"Example: “Lubricants can pollute surrounding soils.”"},
+  {t:"Maintenance", d:"Works to keep infrastructure safe and functional.", ex:"Example: “Maintenance generates additional waste over time.”"},
+  {t:"Footprint", d:"Total environmental impact of a project.", ex:"Example: “Waste increases the project footprint.”"},
+  {t:"LCA", d:"Life Cycle Assessment: measures impacts across the whole life.", ex:"Example: “LCA supports design and tender decisions.”"},
+];
+
+let fcIdx = 0;
+function setFlash(){
+  const card = document.getElementById("fc");
+  card.classList.remove("flipped");
+  document.getElementById("fcTerm").textContent = flash[fcIdx].t;
+  document.getElementById("fcDef").textContent  = flash[fcIdx].d;
+  document.getElementById("fcEx").textContent   = flash[fcIdx].ex;
+  document.getElementById("fcProg").textContent = `Term ${fcIdx+1} / ${flash.length}`;
+}
+function flipFlash(){ document.getElementById("fc").classList.toggle("flipped"); }
+function nextFlash(){ fcIdx = (fcIdx+1)%flash.length; setFlash(); }
+function prevFlash(){ fcIdx = (fcIdx-1+flash.length)%flash.length; setFlash(); }
+function resetFlash(){ fcIdx = 0; setFlash(); }
+
+/* ---------- PRACTICE (PAGED) ---------- */
+const practiceItems = [
+  {sentence:"Extracting and processing ______ can disrupt land and waterways.", answer:"Raw materials",
+   options:["Raw materials","Runoff","Footprint"]},
+  {sentence:"______ can disrupt land and waterways while generating pollution.", answer:"Mining",
+   options:["Mining","Bitumen","Transport"]},
+  {sentence:"______ can generate pollution in soil, water, and air.", answer:"Ore refining",
+   options:["Ore refining","Concrete","Habitats"]},
+  {sentence:"Producing ______ requires significant energy in massive volumes.", answer:"Cement",
+   options:["Cement","Fuel residues","Tire particles"]},
+  {sentence:"High-volume construction products include concrete and ______.", answer:"Steel",
+   options:["Steel","Runoff","Biodiversity"]},
+  {sentence:"Road surfacing commonly uses ______.", answer:"Asphalt",
+   options:["Asphalt","Lubricants","Habitats"]},
+  {sentence:"A binder in asphalt mixtures is ______.", answer:"Bitumen",
+   options:["Bitumen","Mining","Footprint"]},
+  {sentence:"Moving materials to and from sites adds ______ impacts.", answer:"Transport",
+   options:["Transport","Biodiversity","Runoff"]},
+  {sentence:"Transport adds local air pollution and ______.", answer:"GHG emissions",
+   options:["GHG emissions","Tire particles","Runoff"]},
+  {sentence:"Construction activities can damage habitats and reduce ______.", answer:"Biodiversity",
+   options:["Biodiversity","Cement","Bitumen"]},
+  {sentence:"Rain ______ can carry pollutants into ecosystems.", answer:"Runoff",
+   options:["Runoff","Cement","Asphalt"]},
+  {sentence:"Pollutants include ______ from road wear.", answer:"Tire particles",
+   options:["Tire particles","Steel","Habitats"]},
+  {sentence:"Road pollutants also include ______ from vehicles.", answer:"Fuel residues",
+   options:["Fuel residues","Bitumen","Biodiversity"]},
+  {sentence:"Surface treatments can add chemicals and ______ to runoff.", answer:"Lubricants",
+   options:["Lubricants","Concrete","Mining"]},
+  {sentence:"Over time, ______ work generates additional waste.", answer:"Maintenance",
+   options:["Maintenance","Transport","Ore refining"]},
+  {sentence:"Harmful substances in soil, water, or air are ______.", answer:"Pollution",
+   options:["Pollution","Concrete","Steel"]},
+  {sentence:"The total environmental impact is called the project ______.", answer:"Footprint",
+   options:["Footprint","Runoff","Asphalt"]},
+  {sentence:"The method used to measure impacts across the life is ______.", answer:"LCA",
+   options:["LCA","Mining","Bitumen"]},
+  {sentence:"Natural living areas for plants and animals are ______.", answer:"Habitats",
+   options:["Habitats","Bitumen","Footprint"]},
+  {sentence:"A very large part of bridge impact can come from ______ and material production.", answer:"Cement",
+   options:["Cement","Runoff","Lubricants"]},
+];
+
+let pIdx = 0;
+const pState = {}; // index -> selected option string
+
+function renderPracticeOne(){
+  const it = practiceItems[pIdx];
+  document.getElementById("pProg").textContent = `Task ${pIdx+1} / ${practiceItems.length}`;
+  document.getElementById("pInstr").textContent = `${pIdx+1}. Choose the best keyword`;
+  document.getElementById("pSent").textContent = it.sentence;
+
+  document.getElementById("pOpts").innerHTML = it.options.map((o)=>{
+    const selected = (pState[pIdx] === o);
+    return `<button class="opt ${selected ? 'selected':''}" onclick="selectPracticeOne('${escapeHtml(o)}', this)">${escapeHtml(o)}</button>`;
+  }).join("");
+
+  const fb = document.getElementById("pFB"); fb.style.display="none";
+  const sc = document.getElementById("pScore"); sc.style.display="none";
+}
+function selectPracticeOne(val, btn){
+  pState[pIdx] = val;
+  const parent = btn.parentElement;
+  parent.querySelectorAll(".opt").forEach(b=>b.classList.remove("selected"));
+  btn.classList.add("selected");
+  document.getElementById("pFB").style.display="none";
+}
+function checkPracticeOne(){
+  const fb = document.getElementById("pFB");
+  const chosen = pState[pIdx];
+  if(!chosen){
+    fb.style.display="block"; fb.className="reveal bad"; fb.textContent="Choose an option first."; return;
+  }
+  const ok = chosen === practiceItems[pIdx].answer;
+  fb.style.display="block";
+  fb.className = ok ? "reveal good" : "reveal bad";
+  fb.textContent = ok ? "✓ Correct" : "✗ Incorrect (you can change your choice and check again).";
+}
+function revealPracticeOne(){
+  const fb = document.getElementById("pFB");
+  fb.style.display="block";
+  fb.className="reveal good";
+  fb.textContent = `Correct answer: ${practiceItems[pIdx].answer}`;
+}
+function nextPractice(){ pIdx = Math.min(practiceItems.length-1, pIdx+1); renderPracticeOne(); }
+function prevPractice(){ pIdx = Math.max(0, pIdx-1); renderPracticeOne(); }
+function checkAllPractice(){
+  let correct = 0;
+  for(let i=0;i<practiceItems.length;i++){
+    if(pState[i] && pState[i] === practiceItems[i].answer) correct++;
+  }
+  const sc = document.getElementById("pScore");
+  sc.style.display="block"; sc.className="reveal good";
+  sc.textContent = `Score: ${correct} / ${practiceItems.length}.`;
+}
+function resetPractice(){
+  for(const k in pState) delete pState[k];
+  pIdx = 0;
+  renderPracticeOne();
+}
+
+/* ---------- DECISIONS (PAGED) ---------- */
+const decisions = [
+  {
+    problem:"Your bridge project must report carbon impacts. What is the best first step?",
+    options:[
+      {txt:"Use LCA to measure impacts across extraction, production, transport, construction, and operation.", ok:true,
+       why:"The article stresses whole-life thinking: early stages + operation and maintenance."},
+      {txt:"Measure only site fuel use during construction.", ok:false,
+       why:"This ignores major impacts such as material production and transport."},
+      {txt:"Skip measurement and use a general statement.", ok:false,
+       why:"The text says LCA has moved from research to requirement."},
+    ]
+  },
+  {
+    problem:"A road section is close to a sensitive watercourse. What should be considered during operation?",
+    options:[
+      {txt:"Assess runoff pollutants (tire particles, fuel residues, lubricants, treatment chemicals).", ok:true,
+       why:"Runoff is highlighted as a continuing operational impact."},
+      {txt:"Only compare initial construction duration.", ok:false,
+       why:"Operational impacts like runoff are missed."},
+      {txt:"Focus only on aesthetic surface colour.", ok:false,
+       why:"The environmental risk relates to pollutants, not appearance."},
+    ]
+  },
+  {
+    problem:"Your procurement team wants consistent carbon reporting across suppliers. Best action?",
+    options:[
+      {txt:"Use standards + calculators + verified data pathways so results are comparable.", ok:true,
+       why:"The article emphasizes comparability, tools, and governance for usable results."},
+      {txt:"Let each supplier choose their own method and boundary.", ok:false,
+       why:"This reduces comparability and reliability."},
+      {txt:"Ask for a carbon number without definitions.", ok:false,
+       why:"Unclear boundaries make results weak and inconsistent."},
+    ]
+  },
+  {
+    problem:"A proposal suggests frequent resurfacing for short-term cost reasons. Best critique?",
+    options:[
+      {txt:"Frequent maintenance/resurfacing generates extra waste and increases footprint over time.", ok:true,
+       why:"The text links maintenance and resurfacing with waste and footprint."},
+      {txt:"Resurfacing has no environmental impact.", ok:false,
+       why:"The article explicitly states additional waste is generated."},
+      {txt:"Resurfacing affects only appearance.", ok:false,
+       why:"It affects materials, waste, and footprint."},
+    ]
+  }
+];
+
+let dIdx = 0;
+const dState = {}; // index -> selected option index
+
+function renderDecisionOne(){
+  const d = decisions[dIdx];
+  document.getElementById("dProg").textContent = `Decision ${dIdx+1} / ${decisions.length}`;
+  document.getElementById("dProblem").textContent = d.problem;
+
+  document.getElementById("dOpts").innerHTML = d.options.map((o,idx)=>{
+    const selected = (dState[dIdx] === idx);
+    return `<button class="opt ${selected ? 'selected':''}" onclick="selectDecisionOne(${idx}, this)">${escapeHtml(o.txt)}</button>`;
+  }).join("");
+
+  document.getElementById("dFB").style.display="none";
+  document.getElementById("dScore").style.display="none";
+}
+function selectDecisionOne(idx, btn){
+  dState[dIdx] = idx;
+  const parent = btn.parentElement;
+  parent.querySelectorAll(".opt").forEach(b=>b.classList.remove("selected"));
+  btn.classList.add("selected");
+  document.getElementById("dFB").style.display="none";
+}
+function checkDecisionOne(){
+  const fb = document.getElementById("dFB");
+  const sel = dState[dIdx];
+  if(sel === undefined){
+    fb.style.display="block"; fb.className="reveal bad"; fb.textContent="Choose an option first."; return;
+  }
+  const chosen = decisions[dIdx].options[sel];
+  fb.style.display="block";
+  fb.className = chosen.ok ? "reveal good" : "reveal bad";
+  fb.textContent = (chosen.ok ? "✓ Correct. " : "✗ Not recommended. ") + chosen.why;
+}
+function revealDecisionOne(){
+  const fb = document.getElementById("dFB");
+  const best = decisions[dIdx].options.find(o=>o.ok);
+  fb.style.display="block";
+  fb.className="reveal good";
+  fb.textContent = `Best answer: ${best.txt} — ${best.why}`;
+}
+function nextDecision(){ dIdx = Math.min(decisions.length-1, dIdx+1); renderDecisionOne(); }
+function prevDecision(){ dIdx = Math.max(0, dIdx-1); renderDecisionOne(); }
+function checkAllDecisions(){
+  let correct = 0;
+  for(let i=0;i<decisions.length;i++){
+    const sel = dState[i];
+    if(sel !== undefined && decisions[i].options[sel].ok) correct++;
+  }
+  const sc = document.getElementById("dScore");
+  sc.style.display="block"; sc.className="reveal good";
+  sc.textContent = `Score: ${correct} / ${decisions.length}.`;
+}
+function resetDecisions(){
+  for(const k in dState) delete dState[k];
+  dIdx = 0;
+  renderDecisionOne();
+}
+
+/* ---------- FINAL TEST (PAGED) ---------- */
+const finalItems = [
+  {q:"Which stage is an early source of environmental consequences?", a:"Extracting and processing raw materials.",
+   opts:["Extracting and processing raw materials.","Interior finishes selection.","Ticketing operations."]},
+  {q:"Which processes can disrupt land and waterways?", a:"Mining and ore refining.",
+   opts:["Mining and ore refining.","Architectural drawing layouts.","Bridge lighting studies."]},
+  {q:"Which materials require significant energy to produce?", a:"Cement, concrete, steel, asphalt, and bitumen.",
+   opts:["Cement, concrete, steel, asphalt, and bitumen.","Only timber panelling.","Only façade glazing."]},
+  {q:"What does transporting materials add?", a:"Local air pollution and GHG emissions.",
+   opts:["Local air pollution and GHG emissions.","Only structural stiffness.","Only noise barriers."]},
+  {q:"What can construction activities damage?", a:"Habitats and biodiversity.",
+   opts:["Habitats and biodiversity.","Only expansion joints.","Only survey markers."]},
+  {q:"During operation, what can runoff carry?", a:"Pollutants like tire particles, fuel residues, and lubricants.",
+   opts:["Pollutants like tire particles, fuel residues, and lubricants.","Only design drawings.","Only traffic signage plans."]},
+  {q:"Over time, what do maintenance and resurfacing generate?", a:"Additional waste from discarded materials.",
+   opts:["Additional waste from discarded materials.","Only new architectural features.","Only bridge names."]},
+  {q:"What does the article say about LCA?", a:"It has moved from research to requirement.",
+   opts:["It has moved from research to requirement.","It replaces structural analysis.","It is optional marketing."]},
+  {q:"What makes results usable in practice?", a:"Standards, tools, data, and procurement rules.",
+   opts:["Standards, tools, data, and procurement rules.","Only a project slogan.","Only a single spreadsheet without boundaries."]},
+  {q:"What is ‘biodiversity’?", a:"Variety of life in an ecosystem.",
+   opts:["Variety of life in an ecosystem.","Concrete cover thickness.","Span length."]},
+  {q:"Which term means total environmental impact?", a:"Footprint.",
+   opts:["Footprint.","Stationing.","Superelevation."]},
+  {q:"Which pollutant is linked to road wear?", a:"Tire particles.",
+   opts:["Tire particles.","Gusset plates.","Bearings."]},
+  {q:"Which pollutant is linked to vehicles?", a:"Fuel residues.",
+   opts:["Fuel residues.","Rebar couplers.","Drainage pipes."]},
+  {q:"Which item can enter runoff from surface treatments?", a:"Chemicals used on the road surface.",
+   opts:["Chemicals used on the road surface.","Prestressing tendons.","Architectural cladding."]},
+  {q:"Which statement fits the article best?", a:"Impacts occur across the whole life cycle, so they should be measured and compared.",
+   opts:["Impacts occur across the whole life cycle, so they should be measured and compared.","Only construction speed matters.","Only aesthetics matter."]},
+  {q:"Which is an example of a construction material in the text?", a:"Steel.",
+   opts:["Steel.","Curtains.","Carpets."]},
+  {q:"What is ‘ore refining’?", a:"Processing ore to obtain usable metals.",
+   opts:["Processing ore to obtain usable metals.","Painting steelwork.","Deck waterproofing."]},
+  {q:"Why is comparability important?", a:"It allows fair comparison between options using the same rules.",
+   opts:["It allows fair comparison between options using the same rules.","It allows changing boundaries per option.","It removes the need for reporting."]},
+  {q:"Which stage continues after construction?", a:"Operation.",
+   opts:["Operation.","Cover design.","Branding."]},
+  {q:"What is the role of procurement in the article?", a:"To make carbon results influence real decisions.",
+   opts:["To make carbon results influence real decisions.","To ignore whole-life impacts.","To focus only on slogans."]},
+];
+
+let testIdx = 0;
+const testState = {};
+
+function renderTest(){
+  const item = finalItems[testIdx];
+  document.getElementById("testProg").textContent = `Question ${testIdx+1} / ${finalItems.length}`;
+  document.getElementById("testQ").textContent = `${testIdx+1}. ${item.q}`;
+  document.getElementById("testOpts").innerHTML = item.opts.map((o)=>{
+    const selected = (testState[testIdx] === o);
+    return `<button class="opt ${selected ? 'selected':''}" onclick="selectTest('${escapeHtml(o)}', this)">${escapeHtml(o)}</button>`;
+  }).join("");
+
+  document.getElementById("testFB").style.display="none";
+  document.getElementById("scoreBox").style.display="none";
+}
+function selectTest(val, btn){
+  testState[testIdx] = val;
+  const parent = btn.parentElement;
+  parent.querySelectorAll(".opt").forEach(b=>b.classList.remove("selected"));
+  btn.classList.add("selected");
+  document.getElementById("testFB").style.display="none";
+}
+function checkTest(){
+  const fb = document.getElementById("testFB");
+  const chosen = testState[testIdx];
+  if(!chosen){
+    fb.style.display="block"; fb.className="reveal bad"; fb.textContent="Choose an option first."; return;
+  }
+  const ok = (chosen === finalItems[testIdx].a);
+  fb.style.display="block";
+  fb.className = ok ? "reveal good" : "reveal bad";
+  fb.textContent = ok ? "✓ Correct" : "✗ Incorrect (you can change your choice and check again).";
+}
+function revealTest(){
+  const fb = document.getElementById("testFB");
+  fb.style.display="block";
+  fb.className="reveal good";
+  fb.textContent = `Correct answer: ${finalItems[testIdx].a}`;
+}
+function nextTest(){ testIdx = Math.min(finalItems.length-1, testIdx+1); renderTest(); }
+function prevTest(){ testIdx = Math.max(0, testIdx-1); renderTest(); }
+function checkAll(){
+  let correct = 0;
+  for(let i=0;i<finalItems.length;i++){
+    if(testState[i] && testState[i] === finalItems[i].a) correct++;
+  }
+  const sb = document.getElementById("scoreBox");
+  sb.style.display="block"; sb.className="reveal good";
+  sb.textContent = `Score: ${correct} / ${finalItems.length}.`;
+}
+function resetTest(){
+  for(const k in testState) delete testState[k];
+  testIdx = 0;
+  renderTest();
+  document.getElementById("scoreBox").style.display="none";
+}
+
+/* ---------- INIT ---------- */
+function init(){
+  setFlash();
+  renderPracticeOne();
+  renderDecisionOne();
+  renderTest();
+}
+init();
+</script>
+
+</body>
+</html>
